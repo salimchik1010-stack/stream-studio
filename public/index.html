@@ -77,8 +77,17 @@
     </div>
     <div class="card">
       <div class="label">4. YouTube hisob</div>
-      <input id="ytKey" placeholder="YouTube Stream Key (Studio → Go Live)">
-      <button id="btnYt">Hisobni ulash</button>
+      <button id="btnGoogle">Google bilan kirish</button>
+      <input id="ytTitle" placeholder="Efir sarlavhasi" value="Stream Studio efiri" style="display:none">
+      <select id="ytPrivacy" style="display:none;margin-top:4px;background:#0d1117;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px;font-size:13px">
+        <option value="unlisted">Unlisted (havola bilan)</option>
+        <option value="public">Public</option>
+        <option value="private">Private</option>
+      </select>
+      <details style="font-size:12px;color:var(--muted)"><summary>yoki Stream Key bilan</summary>
+        <input id="ytKey" placeholder="YouTube Stream Key (Studio → Go Live)">
+        <button id="btnYt" style="margin-top:6px">Kalitni ulash</button>
+      </details>
       <div class="state off" id="stYt">— ulanmagan</div>
     </div>
   </div>
@@ -184,6 +193,33 @@ document.getElementById('btnYt').onclick = () => {
   log('YouTube ulandi (stream key saqlandi).');
 };
 
+// 4b. YOUTUBE (Google OAuth orqali — kalit avtomatik yaratiladi)
+let oauthLoggedIn = false;
+document.getElementById('btnGoogle').onclick = async () => {
+  if(oauthLoggedIn){
+    await fetch('/api/yt/logout',{method:'POST'});
+    oauthLoggedIn=false; setState('yt', !!window.__ytKey, window.__ytKey?'kalit saqlandi':undefined);
+    document.getElementById('btnGoogle').textContent='Google bilan kirish';
+    document.getElementById('ytTitle').style.display='none';
+    document.getElementById('ytPrivacy').style.display='none';
+    log('Google hisobdan chiqildi.');
+  } else location.href='/auth/google';
+};
+(async function initYt(){
+  try{
+    const s = await (await fetch('/api/yt/status')).json();
+    if(!s.configured){ document.getElementById('btnGoogle').title='Server GOOGLE_CLIENT_ID/SECRET bilan sozlanmagan (README)'; }
+    if(s.loggedIn){
+      oauthLoggedIn=true;
+      setState('yt', true, s.channel || 'Google ulandi');
+      document.getElementById('btnGoogle').textContent='Chiqish';
+      document.getElementById('ytTitle').style.display='block';
+      document.getElementById('ytPrivacy').style.display='block';
+      log('Google hisob ulandi: '+(s.channel||''));
+    }
+  }catch(e){}
+})();
+
 // LIVE button
 liveBtn.onclick = async () => {
   if(state.live){ stopLive(); return; }
@@ -192,6 +228,17 @@ liveBtn.onclick = async () => {
     missingEl.textContent = 'Qolgan shart: ' + miss.join(', ');
     log('Live boshlanmadi. Qolgan shart: ' + miss.join(', '));
     return;
+  }
+  if(oauthLoggedIn){
+    try{
+      log('YouTube da efir yaratilmoqda...');
+      const r = await fetch('/api/yt/prepare',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({title:document.getElementById('ytTitle').value, privacy:document.getElementById('ytPrivacy').value})});
+      const j = await r.json();
+      if(!r.ok) throw new Error(j.error||'xatolik');
+      window.__ytKey = j.key;
+      log('Efir tayyor: '+j.watchUrl);
+    }catch(e){ log('YouTube xatosi: '+e.message); missingEl.textContent=e.message; return; }
   }
   startLive();
 };

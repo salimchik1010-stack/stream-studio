@@ -35,8 +35,18 @@ pastida yoziladi (masalan: "Qolgan shart: 3-Ovoz, 4-YouTube hisob").
 
 ## Eslatma
 
-- YouTube hisobini to‘liq OAuth orqali "login" qilish (Google hisobga kirish oynasi) uchun
-  Google Cloud’da o‘zingizning API Client ID’ingiz kerak bo‘ladi — bu alohida sozlash talab
-  qiladi. Hozirgi versiya YouTube Studio’dan olinadigan **Stream Key** orqali ishlaydi, bu —
-  OBS va shunga o‘xshash dasturlar ham ishlatadigan, eng oddiy va ishonchli usul.
+- **Google bilan kirish (OAuth)** — Stream Key ni qo‘lda nusxalamasdan, "Google bilan kirish"
+  tugmasi orqali YouTube kanalingizga ulanasiz; LIVE bosilganda efir va kalit avtomatik yaratiladi.
+  Buning uchun bir martalik sozlash kerak:
+  1. https://console.cloud.google.com → yangi loyiha → **APIs & Services → Library** → "YouTube Data API v3" ni yoqing.
+  2. **OAuth consent screen** → External → o‘zingizning Gmail’ingizni **Test users** ga qo‘shing.
+  3. **Credentials → Create credentials → OAuth client ID → Web application**.
+     Authorized redirect URI: `http://localhost:3000/auth/callback`
+  4. Serverni shunday ishga tushiring:
+     ```
+     GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... npm start
+     ```
+     (Boshqa manzilda ishlatsangiz, `PUBLIC_URL=https://sizning-domen` ham bering va redirect URI ni mos qiling.)
+  5. Kanalingizda Live yoqilgan bo‘lishi kerak (YouTube Studio → Go Live; birinchi marta 24 soatgacha kutish mumkin).
+  Stream Key bilan ulanish usuli ham saqlangan ("yoki Stream Key bilan").
 - Tarmoq tezligi past bo‘lsa, `server.js` ichidagi `-b:v` (bitrate) qiymatini pasaytiring.
